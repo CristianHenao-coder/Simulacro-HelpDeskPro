@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { useRouter } from "next/navigation"; // <-- AGREGADO
 import { useAuth } from "@/src/contexts/AuthContext";
 import Button from "@/src/components/button";
 import { Notificaction } from "@/src/helpers/utils";
@@ -20,6 +21,7 @@ interface Ticket {
 
 export default function ClientTicketsPage() {
   const { user, loading, isAuthenticated } = useAuth();
+  const router = useRouter(); // <-- AGREGADO
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(true);
@@ -93,6 +95,10 @@ export default function ClientTicketsPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleViewDetail = (ticketId: string) => { // <-- AGREGADO
+    router.push(`/client/tickets/${ticketId}`);
   };
 
   useEffect(() => {
@@ -216,7 +222,12 @@ export default function ClientTicketsPage() {
                 </div>
 
                 <div className="mt-3">
-                  <Button variant="outline" size="sm" fullWidth>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onClick={() => handleViewDetail(ticket._id)} // <-- ACTUALIZADO
+                  >
                     Ver detalle
                   </Button>
                 </div>

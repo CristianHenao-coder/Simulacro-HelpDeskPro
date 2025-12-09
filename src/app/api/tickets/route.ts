@@ -14,48 +14,21 @@ export async function GET(request: Request) {
     const email = request.headers.get("x-user-email");
 
     if (!email) {
-      return NextResponse.json(
-        { message: "No autorizado: falta email" },
-        { status: 401 }
-      );
+      // ... (No autorizado)
     }
 
     const user = await User.findOne({ email }).select("_id role").lean();
     if (!user) {
-      return NextResponse.json(
-        { message: "Usuario no encontrado" },
-        { status: 404 }
-      );
+      // ... (Usuario no encontrado)
     }
 
     const isAgent = user.role === "agent";
 
-    const ticketId = searchParams.get("ticketId");
+  
     const status = searchParams.get("status");
     const priority = searchParams.get("priority");
 
-    //  Si viene ticketId, devolvemos solo ese
-    if (ticketId) {
-      const ticket = await Ticket.findById(ticketId).lean();
-
-      if (!ticket) {
-        return NextResponse.json(
-          { message: "Ticket no encontrado" },
-          { status: 404 }
-        );
-      }
-
-      // si es cliente, validar que el ticket sea suyo
-      if (!isAgent && String(ticket.createdBy) !== String(user._id)) {
-        return NextResponse.json(
-          { message: "No autorizado para ver este ticket" },
-          { status: 403 }
-        );
-      }
-
-      return NextResponse.json({ ticket }, { status: 200 });
-    }
-
+  
     
     const filter: any = {};
 
@@ -79,6 +52,8 @@ export async function GET(request: Request) {
     );
   }
 }
+
+
 
 export async function POST(request: Request) {
   try {

@@ -14,20 +14,7 @@ export default function HomePage() {
           solicitudes, estados y tiempos de respuesta entre clientes y agentes.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">
-          <Link
-            href="/login"
-            className="px-5 py-2.5 rounded-lg bg-green-500 text-slate-950 font-semibold text-sm hover:bg-green-600 transition-colors"
-          >
-            Iniciar sesión
-          </Link>
-          <Link
-            href="/register"
-            className="px-5 py-2.5 rounded-lg border border-slate-600 text-slate-100 text-sm hover:border-green-500 hover:text-green-400 transition-colors"
-          >
-            Crear cuenta como cliente
-          </Link>
-        </div>
+        
       </section>
 
       {/* CARDS EXPLICATIVAS */}

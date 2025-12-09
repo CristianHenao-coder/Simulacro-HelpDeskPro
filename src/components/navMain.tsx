@@ -102,18 +102,7 @@ export default function NavMain() {
                 </span>
               </div>
 
-              <button
-                onClick={() =>
-                  router.push(
-                    user.role === "agent"
-                      ? "/agent/dashboard"
-                      : "/client/tickets"
-                  )
-                }
-                className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs sm:text-sm text-slate-100 hover:bg-slate-700 transition-colors"
-              >
-                Ir a mi panel
-              </button>
+            
 
               <button
                 onClick={handleLogout}
