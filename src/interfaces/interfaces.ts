@@ -5,7 +5,7 @@ export interface IUser {
   cedula: string;
   name: string;
   email: string;
-  password: string;   // hash en BD
+  password: string;   
   role: UserRole;
   isActive: boolean;
   createdAt: Date;

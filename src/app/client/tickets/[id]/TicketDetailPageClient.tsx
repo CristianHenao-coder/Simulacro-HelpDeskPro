@@ -1,5 +1,3 @@
-// app/client/tickets/[id]/TicketDetailPageClient.tsx
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -25,10 +23,8 @@ interface Comment {
   _id: string;
   message: string;
   createdAt: string;
-  // podrías luego popular author si quieres mostrar nombre
 }
 
-// Recibe el ticketId como prop normal, eliminando la necesidad de manejar 'params'
 export default function TicketDetailPageClient({
   ticketId,
 }: {
@@ -41,7 +37,8 @@ export default function TicketDetailPageClient({
   const [comments, setComments] = useState<Comment[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [newComment, setNewComment] = useState("");
-const [submittingComment, setSubmittingComment] = useState(false);
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
 
   const fetchTicketAndComments = async () => {
     console.log("Intentando cargar ticket con ID:", ticketId);
@@ -81,49 +78,67 @@ const [submittingComment, setSubmittingComment] = useState(false);
     }
   };
 
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
 
+    if (!newComment.trim()) {
+      Notificaction("El comentario no puede estar vacío", "warning");
+      return;
+    }
 
+    if (!user?.email) return;
 
-    const handleSubmitComment = async (e: React.FormEvent) => {
-  e.preventDefault();
+    try {
+      setSubmittingComment(true);
 
-  if (!newComment.trim()) {
-    Notificaction("El comentario no puede estar vacío", "warning");
-    return;
-  }
+      const res = await axios.post(
+        "/api/comments",
+        {
+          ticketId,
+          message: newComment.trim(),
+        },
+        {
+          headers: {
+            "x-user-email": user.email,
+          },
+        }
+      );
 
-  if (!user?.email) return;
+      setComments((prev) => [...prev, res.data.comment]);
+      setNewComment("");
+      Notificaction("Comentario agregado", "success");
+    } catch (error) {
+      console.error("Error al enviar comentario:", error);
+      Notificaction("No se pudo agregar el comentario", "error");
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
 
-  try {
-    setSubmittingComment(true);
+  const handleDeleteComment = async (commentId: string) => {
+    if (!user?.email) return;
 
-    const res = await axios.post(
-      "/api/comments",
-      {
-        ticketId,
-        message: newComment.trim(),
-      },
-      {
+    const confirmed = window.confirm("¿Estás seguro de eliminar este comentario?");
+    if (!confirmed) return;
+
+    try {
+      setDeletingCommentId(commentId);
+
+      await axios.delete(`/api/comments/${commentId}`, {
         headers: {
           "x-user-email": user.email,
         },
-      }
-    );
+      });
 
-    setComments((prev) => [...prev, res.data.comment]);
-    setNewComment("");
-    Notificaction("Comentario agregado", "success");
-  } catch (error) {
-    console.error("Error al enviar comentario:", error);
-    Notificaction("No se pudo agregar el comentario", "error");
-  } finally {
-    setSubmittingComment(false);
-  }
-};
-
-
-
-
+      setComments((prev) => prev.filter((c) => c._id !== commentId));
+      Notificaction("Comentario eliminado", "success");
+    } catch (error) {
+      console.error("Error al eliminar comentario:", error);
+      Notificaction("No se pudo eliminar el comentario", "error");
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
 
   useEffect(() => {
     if (!loading && isAuthenticated && ticketId) {
@@ -191,9 +206,7 @@ const [submittingComment, setSubmittingComment] = useState(false);
           <h2 className="text-sm font-semibold text-slate-400 uppercase mb-1">
             Descripción
           </h2>
-          <p className="text-slate-100 whitespace-pre-line">
-            {ticket.description}
-          </p>
+          <p className="text-slate-100 whitespace-pre-line">{ticket.description}</p>
         </div>
 
         <div className="flex flex-wrap gap-3 text-xs">
@@ -211,17 +224,26 @@ const [submittingComment, setSubmittingComment] = useState(false);
         <h2 className="text-lg font-semibold">Comentarios</h2>
 
         {comments.length === 0 ? (
-          <p className="text-sm text-slate-400">
-            Aún no hay comentarios en este ticket.
-          </p>
+          <p className="text-sm text-slate-400">Aún no hay comentarios en este ticket.</p>
         ) : (
           <div className="space-y-3">
             {comments.map((c) => (
-              <div
-                key={c._id}
-                className="bg-slate-900/70 border border-slate-700 rounded-xl p-3"
-              >
-                <p className="text-sm text-slate-100">{c.message}</p>
+              <div key={c._id} className="bg-slate-900/70 border border-slate-700 rounded-xl p-3">
+                <div className="flex justify-between items-start gap-2">
+                  <p className="text-sm text-slate-100 flex-1">{c.message}</p>
+
+                  {/* Botón eliminar - solo para admin/agent */}
+                  {(user?.role === "admin" || user?.role === "agent") && (
+                    <button
+                      onClick={() => handleDeleteComment(c._id)}
+                      disabled={deletingCommentId === c._id}
+                      className="text-red-400 hover:text-red-300 text-xs px-2 py-1 rounded hover:bg-red-900/30 transition-colors disabled:opacity-50"
+                    >
+                      {deletingCommentId === c._id ? "..." : "Eliminar"}
+                    </button>
+                  )}
+                </div>
+
                 <p className="text-[11px] text-slate-400 mt-1">
                   {new Date(c.createdAt).toLocaleString("es-CO", {
                     dateStyle: "short",
@@ -233,33 +255,26 @@ const [submittingComment, setSubmittingComment] = useState(false);
           </div>
         )}
 
-
-
         {/* Formulario para agregar comentario */}
-<form
-  onSubmit={handleSubmitComment}
-  className="bg-slate-900/70 border border-slate-700 rounded-xl p-4 space-y-3 mt-4"
->
-  <textarea
-    value={newComment}
-    onChange={(e) => setNewComment(e.target.value)}
-    placeholder="Escribe tu comentario aquí..."
-    rows={3}
-    className="w-full p-3 rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
-  />
-  <div className="flex justify-end">
-    <Button
-      type="submit"
-      variant="primary"
-      size="sm"
-      disabled={submittingComment || !newComment.trim()}
-    >
-      {submittingComment ? "Enviando..." : "Enviar comentario"}
-    </Button>
-  </div>
-</form>
-
-
+        <form onSubmit={handleSubmitComment} className="space-y-3 mt-4">
+          <textarea
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            placeholder="Escribe tu comentario aquí..."
+            rows={3}
+            className="w-full p-3 rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
+          />
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={submittingComment || !newComment.trim()}
+            >
+              {submittingComment ? "Enviando..." : "Enviar comentario"}
+            </Button>
+          </div>
+        </form>
       </section>
     </div>
   );
